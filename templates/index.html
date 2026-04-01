@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Blockchain Voting</title>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #667eea, #764ba2);
+            text-align: center;
+            color: white;
+        }
+
+        .container {
+            background: white;
+            color: black;
+            width: 400px;
+            margin: 50px auto;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+        }
+
+        input {
+            padding: 10px;
+            width: 80%;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        .candidates {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            cursor: pointer;
+            margin: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            background: #f4f4f4;
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: scale(1.1);
+            background: #e0e0e0;
+        }
+
+        img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            border: none;
+            border-radius: 5px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        .winner {
+            color: green;
+            font-weight: bold;
+        }
+
+        .result-box {
+            margin-top: 20px;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🗳️ Blockchain Voting System</h2>
+
+    <!-- Login -->
+    <input type="text" id="username" placeholder="Enter Username">
+    <button onclick="login()">Login</button>
+
+    <h3>Select Candidate:</h3>
+
+    <!-- Candidates -->
+    <div class="candidates">
+        <div class="card" onclick="vote('A')">
+            <img src="https://randomuser.me/api/portraits/women/1.jpg">
+            <p>Alice</p>
+        </div>
+
+        <div class="card" onclick="vote('B')">
+            <img src="https://randomuser.me/api/portraits/men/2.jpg">
+            <p>Bob</p>
+        </div>
+
+        <div class="card" onclick="vote('C')">
+            <img src="https://randomuser.me/api/portraits/women/3.jpg">
+            <p>Clara</p>
+        </div>
+
+        <div class="card" onclick="vote('D')">
+            <img src="https://randomuser.me/api/portraits/men/4.jpg">
+            <p>David</p>
+        </div>
+    </div>
+
+    <h3 id="message"></h3>
+
+    <button onclick="getResults()">Show Results</button>
+    <button onclick="resetVoting()">Reset</button>
+
+    <div class="result-box" id="results"></div>
+
+    <!-- Chart -->
+    <canvas id="voteChart"></canvas>
+</div>
+
+<script>
+    let currentUser = "";
+    let chart;
+
+    function login() {
+        currentUser = document.getElementById("username").value;
+        alert("Logged in as " + currentUser);
+    }
+
+    async function vote(candidate) {
+        if (!currentUser) {
+            alert("Please login first!");
+            return;
+        }
+
+        const res = await fetch('/vote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                voter_id: currentUser,
+                candidate: candidate
+            })
+        });
+
+        const data = await res.json();
+        document.getElementById("message").innerText = data.message;
+    }
+
+    async function getResults() {
+        const res = await fetch('/results');
+        const data = await res.json();
+
+        let output = "<h3>Results:</h3>";
+
+        let labels = [];
+        let values = [];
+
+        let maxVotes = 0;
+        let winner = "";
+
+        for (let key in data) {
+            if (data[key] > maxVotes) {
+                maxVotes = data[key];
+                winner = key;
+            }
+        }
+
+        for (let key in data) {
+            if (key === winner) {
+                output += "<div class='winner'>" + key + " : " + data[key] + " 🏆</div>";
+            } else {
+                output += key + " : " + data[key] + "<br>";
+            }
+
+            labels.push(key);
+            values.push(data[key]);
+        }
+
+        document.getElementById("results").innerHTML = output;
+
+        if (chart) {
+            chart.destroy();
+        }
+
+        const ctx = document.getElementById('voteChart').getContext('2d');
+
+        chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Votes',
+                    data: values,
+                    backgroundColor: [
+                        '#4CAF50',
+                        '#2196F3',
+                        '#FF9800',
+                        '#E91E63'
+                    ]
+                }]
+            }
+        });
+    }
+
+    async function resetVoting() {
+        const res = await fetch('/reset', { method: 'POST' });
+        const data = await res.json();
+        alert(data.message);
+    }
+</script>
+
+</body>
+</html>
